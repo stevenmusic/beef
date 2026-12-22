@@ -3691,7 +3691,7 @@
                     <div id="shared-session-menu" style="display:none; width:100%; margin-bottom:8px;"></div>
                     <div class="raid-tool-menu">
                         <button id="raid-tool-btn-attacklog" class="raid-tool-btn" onclick="toggleRaidToolPanel('attacklog')"><svg class="raid-tool-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 21V4.5A1.5 1.5 0 0 1 6.5 3z"/><path d="M15 3v4h4"/><line x1="9" y1="11" x2="15.5" y2="11"/><line x1="9" y1="15" x2="15.5" y2="15"/><line x1="9" y1="19" x2="13" y2="19"/></svg> 攻擊紀錄</button>
-                        <button id="raid-tool-btn-cardusage" class="raid-tool-btn" onclick="toggleRaidToolPanel('cardusage')">紫球&amp;鏡子</button>
+                        <button id="raid-tool-btn-cardusage" class="raid-tool-btn" onclick="toggleRaidToolPanel('cardusage')">卡片使用</button>
                         <button id="raid-tool-btn-missed" class="raid-tool-btn" onclick="toggleRaidToolPanel('missed')"><svg class="raid-tool-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.8"/><path d="M9 4a3 3 0 0 1 6 0"/><line x1="12" y1="9.5" x2="12" y2="14"/><circle cx="12" cy="17.2" r="0.4" fill="currentColor"/></svg> 剩餘次數</button>
                         <button id="raid-tool-btn-report" class="raid-tool-btn" onclick="toggleRaidToolPanel('report')">戰報</button>
                     </div>
@@ -3723,7 +3723,7 @@
                 </div>
 
                 <div class="backup-section" id="panel-cardusage" style="display:none;">
-                    <div class="backup-title" id="card-usage-panel-title">紫球&amp;鏡子力使用</div>
+                    <div class="backup-title" id="card-usage-panel-title">卡片使用統計</div>
                     <div id="card-usage-session-menu" style="display:none; width:100%; margin-top:6px; margin-bottom:10px;"></div>
                     <div id="card-usage-result" style="display:none; width:100%; margin-top:12px; flex-direction:column; gap:10px;"></div>
                 </div>
@@ -3871,8 +3871,8 @@
                 crystalSecSkip: '不要練',
                 crystalSecSkipDesc: '（不需要花資源升級的卡片）',
                 crystalBurst: '爆裂', crystalTorment: '苦痛', crystalSupport: '支援',
-                cardUsageTitle: '紫球&鏡子力使用',
-                cardUsageDesc: '填入這場突襲的開始時間，從那一刻起每 12 小時算一輪，列出每輪裡出刀時沒有帶「瘋狂無效」或「鏡子力」的人。資料來自伺服器 24 小時側錄。',
+                cardUsageTitle: '卡片使用統計',
+                cardUsageDesc: '每 12 小時為一輪，統計瘋狂無效、團隊戰術、凱旋行軍、帶刺的晨星的使用情況。',
                 cardUsageStartLabel: '突襲開始時間',
                 cardUsageBtn: '查看各輪統計',
                 cardUsageLoading: '查詢中…',
@@ -4664,7 +4664,6 @@
         window.addEventListener('DOMContentLoaded', async () => {
             await guildAuth.ready;
             setTimeout(()=>{try { if (!window.RAID_SIM_MEMO_NOIDB) raidSimMemoIdbLoad().catch(()=>{}); } catch(e) {}},0);
-            CARD_USAGE_TRACKED = document.documentElement.dataset.guild === 'B' ? CARD_USAGE_B : CARD_USAGE_A;
             setupCrystalZoneClear();
             window.scrollTo(0, 0);
             restoreState();
@@ -6950,18 +6949,12 @@
         const CARD_USAGE_START_KEY = 'tt2_card_usage_raid_start';
         const CARD_USAGE_ROUND_MS = 12 * 3600 * 1000; // 一輪 12 小時
 
-        const voidUsageCard = { id: 'CrushingVoid', zh: '瘋狂無效', en: 'Insanity Void', emoji: '🟣' };
-        const CARD_USAGE_A = [
-            voidUsageCard,
-            { id: 'MirrorForce', zh: '鏡子力', en: 'Mirror Force', emoji: '🪞' }
+        const CARD_USAGE_TRACKED = [
+            { id: 'CrushingVoid', zh: '瘋狂無效', en: 'Insanity Void' },
+            { id: 'TeamTactics', zh: '團隊戰術', en: 'Team Tactics' },
+            { id: 'FinisherAttack', zh: '凱旋行軍', en: 'Victory March' },
+            { id: 'BarbedMorningstar', zh: '帶刺的晨星', en: 'Barbed Morningstar' }
         ];
-        const CARD_USAGE_B = [
-            voidUsageCard,
-            { id: 'TeamTactics', zh: '團隊戰術', en: 'Team Tactics', emoji: '🤝' },
-            { id: 'FinisherAttack', zh: '凱旋行軍', en: 'Victory March', emoji: '🏆' },
-            { id: 'BarbedMorningstar', zh: '帶刺的晨星', en: 'Barbed Morningstar', emoji: '🌟' }
-        ];
-        let CARD_USAGE_TRACKED = CARD_USAGE_A;
 
         function cardUsageImgSrc(apiId) {
             return RAID_CARD_IMAGE[apiId] || null;
@@ -6972,7 +6965,7 @@
             const label = escapeHtml(currentLang === 'en' ? tc.en : tc.zh);
             return img
                 ? `<img loading="lazy" src="${img}" alt="${label}" title="${label}" style="width:${size}px; height:${size}px; border-radius:4px; object-fit:cover; vertical-align:-${Math.round(size * 0.25)}px;" draggable="false">`
-                : `<span title="${label}">${tc.emoji}</span>`;
+                : `<span title="${label}">${escapeHtml(currentLang === 'en' ? tc.en : tc.zh)}</span>`;
         }
         function applyCardUsageIconTitles() {
             if (typeof CARD_USAGE_TRACKED === 'undefined') return;
@@ -7004,7 +6997,7 @@
             const img = cardUsageImgSrc(tc.id);
             return img
                 ? `<img loading="lazy" src="${img}" alt="${escapeHtml(currentLang === 'en' ? tc.en : tc.zh)}" style="width:36px; height:36px; border-radius:6px; object-fit:cover; flex-shrink:0;" draggable="false">`
-                : `<span style="font-size:22px; flex-shrink:0;">${tc.emoji}</span>`;
+                : `<span style="font-size:22px; flex-shrink:0;">${escapeHtml(currentLang === 'en' ? tc.en : tc.zh)}</span>`;
         }
 
         // 攻擊發生時間：優先用遊戲官方的 attack_datetime

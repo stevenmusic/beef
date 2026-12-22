@@ -406,12 +406,14 @@
             position: fixed; right: 8px; z-index: 2000; background: #fff; border-radius: 12px; min-width: 170px;
             box-shadow: 0 6px 20px rgba(0,0,0,0.25); padding: 6px; display: none;
         }
+        html:not([data-admin]) .app-nav-scroll .app-nav-item,
         html:not([data-admin]) #app-nav-menu > button,
         html:not([data-admin]) .admin-only,
         html:not([data-admin]) .view:not(#view-raidstatus) { display:none !important; }
         #admin-dialog { border:0; border-radius:16px; background:#fffaf7; color:#492935; width:min(330px,90vw); padding:20px; box-sizing:border-box; }
         #admin-dialog::backdrop { background:#21182088; }
         #admin-dialog form { display:grid; gap:12px; }
+        #admin-dialog form button { width:100%; min-height:48px; box-sizing:border-box; font-size:16px; }
         #admin-dialog input { width:100%; box-sizing:border-box; font-size:16px; }
         #admin-dialog output { color:#a22236; font-size:14px; }
         #admin-dialog output:empty { display:none; }

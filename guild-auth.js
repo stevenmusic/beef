@@ -7,7 +7,7 @@ const guildAuth = (() => {
   let token = storage.getItem(sessionKey) || (() => { try { const saved = JSON.parse(storage.getItem('tt2_saved_guild_C')); if (saved?.expires > Date.now() && /^[a-f0-9]{64}$/.test(saved.token)) { storage.setItem(sessionKey, saved.token); return saved.token; } } catch {} return null; })();
   const levels = {}, buffs = [];
   const root = document.documentElement;
-  let prefix = 'guest:', active = false;
+  let prefix = 'guest:', active = false, admin = false;
   const headers = { Authorization: 'Bearer ' + token };
   const shared = new Set(['tt2_theme', 'tt2_lang', 'tt2_card_config', 'tt2_raid_crystal_config']);
   for (const key of ['tt2_raid_app_token', 'tt2_raid_player_token', 'tt2_raid_guild_profiles'])
@@ -102,7 +102,7 @@ const guildAuth = (() => {
       const response = await nativeFetch(origin + '/auth/session', { headers, redirect: 'error' });
       if (response.status === 401) { await recover(); return false; }
       if (!response.ok) return false;
-      const { guild, expires, history } = await response.json();
+      const { guild, expires, history, admin: verifiedAdmin } = await response.json();
       if (!ids.includes(guild) || !(expires > Date.now())) return false;
       if (storage.getItem(sessionKey) !== token) return false;
       remember({ guild, expires, token });
@@ -110,6 +110,8 @@ const guildAuth = (() => {
       buffs.push(...(history?.buffs || []));
       prefix = 'tt2_guild_' + guild + ':';
       root.dataset.guild = guild;
+      admin = verifiedAdmin === true;
+      if (admin) root.dataset.admin = 'true';
       // Browser timers overflow after ~24.8 days.
       function checkExpiry() {
         const left = expires - Date.now();
@@ -226,7 +228,38 @@ const guildAuth = (() => {
     const dialog = document.querySelector('#guild-dialog');
     document.querySelector('#guild-manage').onclick = () => { renderSaved(); dialog.showModal(); dialog.scrollTop = 0; };
     dialog.onclose = () => { dialog.querySelector('form').reset(); dialog.querySelectorAll('output').forEach(el => el.textContent = ''); dialog.querySelector('details').open = false; };
-    if (!(await ready)) {
+    await ready;
+    const access = document.querySelector('#admin-access');
+    const panel = document.querySelector('#admin-dialog');
+    const form = panel.querySelector('form');
+    const input = form.querySelector('input');
+    const status = form.querySelector('output');
+    if (admin) access.textContent = '登出管理員';
+    access.onclick = () => admin ? logout(token) : panel.showModal();
+    panel.onclose = () => { form.reset(); status.textContent = ''; };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const submit = form.querySelector('[type=submit]');
+      submit.disabled = true;
+      status.textContent = '驗證中…';
+      try {
+        const response = await nativeFetch(origin + '/auth/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error',
+          body: JSON.stringify({guild: ids[0], admin: true, password: input.value})
+        });
+        if (!response.ok) {
+          status.textContent = ({401:'密碼錯誤',403:'尚未設定管理員密碼',429:'請稍候一分鐘再試'})[response.status] || '登入失敗，請稍後再試';
+          return;
+        }
+        const entry = await response.json();
+        if (!entry.admin || entry.guild !== ids[0] || !/^[a-f0-9]{64}$/.test(entry.token) || !(entry.expires > Date.now())) throw Error();
+        if (!panel.open) { await revoke(entry.token); return; }
+        remember(entry);
+        activate(entry.token);
+      } catch { status.textContent = '無法登入，請確認連線後重試'; }
+      finally { form.reset(); submit.disabled = false; }
+    };
+    if (!active) {
       root.dataset.guild = 'guest';
       if (token) document.querySelector('#guild-login output').textContent = '無法驗證登入狀態，請重新整理或再次登入。';
     }
@@ -235,6 +268,6 @@ const guildAuth = (() => {
       if (ids.some(id => slot(id) === event.key)) renderSaved();
     });
   });
-  return { ready, origin, levels, buffs, get active() { return active; }, get prefix() { return prefix; },
+  return { ready, origin, levels, buffs, get active() { return active; }, get admin() { return admin; }, get prefix() { return prefix; },
     recover, socketAuth: () => ({ token }) };
 })();

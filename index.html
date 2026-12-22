@@ -96,7 +96,7 @@
         #guild-dialog small { display:block; color:#77636b; margin:6px 0 14px; line-height:1.5; }
         #guild-dialog output { color:#992344; font-size:14px; }
     </style>
-    <script src="guild-auth.js?v=10"></script>
+    <script src="guild-auth.js?v=11"></script>
     <style>
          html:not([data-guild="guest"]) #guild-login, html:not([data-guild]) #export-raidstatus,
         html[data-guild="guest"] :is(#export-raidstatus,#raid-tab-gear) { display:none !important; }
@@ -406,6 +406,15 @@
             position: fixed; right: 8px; z-index: 2000; background: #fff; border-radius: 12px; min-width: 170px;
             box-shadow: 0 6px 20px rgba(0,0,0,0.25); padding: 6px; display: none;
         }
+        html:not([data-admin]) #app-nav-menu > button,
+        html:not([data-admin]) .admin-only,
+        html:not([data-admin]) .view:not(#view-raidstatus) { display:none !important; }
+        #admin-dialog { border:0; border-radius:16px; background:#fffaf7; color:#492935; width:min(330px,90vw); padding:20px; box-sizing:border-box; }
+        #admin-dialog::backdrop { background:#21182088; }
+        #admin-dialog form { display:grid; gap:12px; }
+        #admin-dialog input { width:100%; box-sizing:border-box; font-size:16px; }
+        #admin-dialog output { color:#a22236; font-size:14px; }
+        #admin-dialog output:empty { display:none; }
         .app-nav-menu.open { display: block; }
         .app-nav-menu button {
             display: flex; width: 100%; text-align: left; padding: 10px 12px; border: none; background: none; border-radius: 8px;
@@ -3715,7 +3724,7 @@
                         <div id="raid-log-query-summary" style="font-size:12px; color:#8a7a6a; margin-bottom:8px;"></div>
                         <div id="raid-log-query-list" style="display:flex; flex-direction:column; gap:4px;"></div>
                     </div>
-                    <div style="display:flex; gap:8px; margin-top:10px;">
+                    <div class="admin-only" style="display:flex; gap:8px; margin-top:10px;">
                         <button class="btn-backup export tt-btn2 ic ic-upload" onclick="exportRaidFullLog()">匯出 JSON</button>
                         <button class="btn-backup import tt-btn2 ic ic-download" onclick="document.getElementById('raid-log-import-input').click()">匯入 JSON</button>
                     </div>
@@ -3739,7 +3748,7 @@
                     <div id="raid-report-actions" style="display:none; gap:8px; margin-top:10px;">
                         <button class="btn-analysis export btn-save-deco tt-btn1 ic ic-download" style="flex:1; font-size:13px;" onclick="saveRaidReportPanelImage()">儲存圖片</button>
                     </div>
-                    <div style="text-align:center; margin-top:14px;">
+                    <div class="admin-only" style="text-align:center; margin-top:14px;">
                         <button onclick="analysisReturnView = 'raidStatus'; showView('analysis');" style="background:none; border:none; color:#8e6a3a; font-size:12px; text-decoration:underline; font-family:inherit; cursor:pointer;">手動貼上遊戲匯出的 CSV →</button>
                     </div>
                 </div>
@@ -3749,9 +3758,19 @@
         </div>
     </div>
 
+    <dialog id="admin-dialog" aria-labelledby="admin-heading">
+        <form method="dialog">
+            <strong id="admin-heading">管理員登入</strong>
+            <input type="password" required class="player-name-input" aria-label="管理員密碼" placeholder="管理員密碼" autocomplete="current-password">
+            <output role="status"></output>
+            <button class="tt-btn1" type="submit">登入</button>
+            <button class="tt-btn3" type="button" onclick="this.closest('dialog').close()">取消</button>
+        </form>
+    </dialog>
     <div class="app-nav-menu" id="app-nav-menu">
         <div id="guild-bar" onclick="if (event.target.closest('button')) closeAppNavMenu()">
             <strong></strong>
+            <button type="button" id="admin-access">管理員登入</button>
             <div id="guild-quick" hidden></div>
             <button hidden style="display:none!important" type="button" id="guild-manage">公會設定</button>
         </div>
@@ -3980,7 +3999,7 @@
                 row.classList.add('app-nav-row');
                 row.innerHTML = `
                     <div class="app-nav-scroll">
-                        ${APP_NAV_ITEMS.map(it => {
+                        ${APP_NAV_ITEMS.filter(it => guildAuth.admin || it.view === 'raidStatus').map(it => {
                             const active = !!it.view && currentView === it.view;
                             return `<button class="app-nav-item ${active ? 'active' : ''}" style="color:${it.color}; ${active ? `background:${it.color};` : ''}" onclick="${it.fn ? it.fn : `showView('${it.view}')`}">${currentLang === 'en' ? it.en : it.zh}</button>`;
                         }).join('')}
@@ -4620,6 +4639,7 @@
         }
 
         function showView(view) {
+            if (!guildAuth.admin) view = 'raidStatus';
             if (view === 'home') view = 'raidStatus'; // 首頁改成直接顯示突襲狀態（功能列在最上方）
             currentView = view;
             closeAppNavMenu();
@@ -6517,6 +6537,7 @@
         const raidLiveVerify = [];
         let raidLiveVerifyTimer = null;
         function raidLiveVerifyQueue(entry) {
+            if (!guildAuth.admin) return; // 補登需要匯入權限
             if (!entry || !entry.attackDatetime || !entry.player || raidLogDemoActive || window.TT2_DEV_ENV) return;
             raidLiveVerify.push({ entry: JSON.parse(JSON.stringify(entry)), at: Date.now() });
             if (!raidLiveVerifyTimer) raidLiveVerifyTimer = setTimeout(raidLiveVerifyRun, 120000);
@@ -6536,7 +6557,8 @@
                 const have = new Set(data.keys || data.attacks.map(a => `${a.attackDatetime || a.ts}_${a.player}`));
                 const missing = due.filter(x => !have.has(`${x.entry.attackDatetime}_${x.entry.player}`)).map(x => x.entry);
                 if (missing.length) {
-                    await fetch(`${relayUrl}/full-attack-log/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ attacks: missing }) });
+                    const imported = await fetch(`${relayUrl}/full-attack-log/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ attacks: missing }) });
+                    if (!imported.ok) throw Error('HTTP ' + imported.status);
                     console.log('[補漏] 伺服器沒收到的即時攻擊已補登', missing.map(e => e.player + ' ' + e.attackDatetime));
                 }
                 due.forEach(x => raidLiveVerify.splice(raidLiveVerify.indexOf(x), 1));
@@ -10306,6 +10328,7 @@
 
         const simImp = { analysis: null, imgUrl: null };
         function openSimImport() {
+            if (!guildAuth.admin) return;
             let m = document.getElementById('sim-import-modal');
             if (!m) {
                 const st = document.createElement('style');
@@ -14000,7 +14023,7 @@
         }
         function kvUrl(key) { return RAID_DEFAULT_RELAY_URL + '/kv/' + encodeURIComponent(key); }
         async function kvGet(key) { if (recoLocalKey(key)) return recoLocalGet(key); try { const r = await fetch(kvUrl(key), { cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); return j && j.data != null ? j.data : null; } catch (e) { return null; } }
-        async function kvSet(key, data) { if (recoLocalKey(key)) { recoLocalSet(key, data); return; } try { await fetch(kvUrl(key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) }); } catch (e) {} }
+        async function kvSet(key, data) { if (recoLocalKey(key)) { recoLocalSet(key, data); return; } if (!guildAuth.admin) return; try { await fetch(kvUrl(key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) }); } catch (e) {} }
         const RAID_SIM_HOME_KEY = 'tt2_home_sim_v25';
         let raidSimHomeMem = null;
         let raidSimHomeInflight = null, raidSimHomeGen = 0;
@@ -15710,6 +15733,7 @@
         }
         // 玩家卡片等級（選單打開）：打名字的任一個字，下面列出符合的名字，點一下顯示那個人的卡片等級
         async function openCardLevels() {
+            if (!guildAuth.admin) return;
             let m = document.getElementById('cardlv-modal');
             if (!m) {
                 m = document.createElement('div');
@@ -18158,6 +18182,7 @@
             return Math.max(0.4, Math.min(2.5, f));
         }
         async function openTicketCalc() {
+            if (!guildAuth.admin) return;
             let m = document.getElementById('ticket-calc-modal');
             if (!m) {
                 m = document.createElement('div');
@@ -19382,6 +19407,7 @@
         }
 
         async function openSessionReportInAnalysis(idx) {
+            if (!guildAuth.admin) return;
             const session = buildRaidSessions()[idx];
             if (!session) return;
             const relayUrl = RAID_DEFAULT_RELAY_URL;
@@ -19462,6 +19488,7 @@
         // 注意：畫面預設只快取「最新一場」的資料（節省載入時間），匯出要看到全部歷史紀錄，
         // 一定要另外跟伺服器要 all=true 這份完整資料，不能只用 serverAttackLogCache
         async function exportRaidFullLog() {
+            if (!guildAuth.admin) return;
             let attacks = serverAttackLogCache;
             try {
                 const relayUrl = RAID_DEFAULT_RELAY_URL;
@@ -19514,6 +19541,7 @@
 
         // 匯入之前匯出的 JSON 檔案：讀出裡面的攻擊紀錄，送到伺服器跟現有資料庫合併
         function importRaidFullLog(file) {
+            if (!guildAuth.admin) return;
             if (!file) return;
             const input = document.getElementById('raid-log-import-input');
             const reader = new FileReader();

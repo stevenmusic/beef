@@ -18469,6 +18469,18 @@
         /* 沒指定時間：抓「下一場（或正在打的這場）開打時間」那一週的 seed，不是最新上傳的。
            例：11/26 開打的 M-51 要用 11/22～11/28 那份；先上傳了 11/29 起的新 seed，最新那份的 M-51 出王順序、詛咒都不一樣 */
         function ticketSeedTarget() { return (raidPreview && raidPreview.startAt) || new Date().toISOString(); }
+        /* 這個公會的伺服器沒有上傳 seed：改用 TapTitans2 的（data/raid-seeds.json，每週的 seed 各公會都一樣）。沒給 at＝日期最新的那份。
+           沒有 seed 就不知道下一隻王，換王、保留牌組都不會算。更新：在 TapTitans2 執行 node tools/export-shared-cal.js（同步時保留這段） */
+        let raidSharedSeedsP = null;
+        async function raidSeedGet(at) {
+            let own = null, err = null;
+            try { const r = await fetch(`${RAID_DEFAULT_RELAY_URL}/raid-seed` + (at ? `?at=${encodeURIComponent(at)}` : '')); if (r.ok) own = (await r.json()).seed; } catch (e) { err = e; }
+            if (own && at) return own;
+            if (!raidSharedSeedsP) raidSharedSeedsP = fetch('data/raid-seeds.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }).catch(() => { raidSharedSeedsP = null; return []; });
+            const L = await raidSharedSeedsP, hit = at ? L.find(x => raidSeedCovers(x, at)) : [own, ...L].filter(Boolean).sort((a, b) => b.valid_from.localeCompare(a.valid_from))[0];
+            if (!hit && err) throw err;
+            return hit || null;
+        }
         async function ticketSeedFetch(at) {
             const auto = !at; if (auto) at = ticketSeedTarget();
             if (auto) {   // 手機上有、涵蓋那個時間、6 小時內抓過就直接用
@@ -18479,8 +18491,7 @@
             const sc = (await ncGet('seeds')) || [];
             const hit = sc.find(x => x && x.seed && raidSeedCovers(x.seed, at) && (Date.parse(x.seed.expire_at || '') < Date.now() || Date.now() - x.at < 6 * 3600 * 1000));
             if (hit) { if (auto) { try { localStorage.setItem(TC_SEED_KEY, JSON.stringify({ at: hit.at, seed: hit.seed })); } catch (e) {} } return hit.seed; }
-            const r = await fetch(`${relayUrl}/raid-seed?at=${encodeURIComponent(at)}`);
-            const seed = r.ok ? (await r.json()).seed : null;
+            const seed = await raidSeedGet(at);
             if (auto && seed) { try { localStorage.setItem(TC_SEED_KEY, JSON.stringify({ at: Date.now(), seed })); } catch (e) {} }
             if (seed) ncPut('seeds', [{ at: Date.now(), seed }, ...sc.filter(x => x && x.seed && x.seed.valid_from !== seed.valid_from)].slice(0, 8));
             return seed;
@@ -18491,7 +18502,7 @@
             if (ticketCalc.latest || ticketLatestBusy) return;
             ticketLatestBusy = true; renderTicketCalc();
             try {
-                const r = await fetch(`${RAID_DEFAULT_RELAY_URL}/raid-seed`), sd = r.ok ? (await r.json()).seed : null;
+                const sd = await raidSeedGet();
                 if (sd && !ticketCalc.latest) ticketCalc.latest = sd;
             } catch (e) {}
             ticketLatestBusy = false; renderTicketCalc();
@@ -18548,8 +18559,7 @@
                     for (const x of used) {
                         if (!(x.at in bc)) {
                             try {
-                                const r = await fetch(`${relayUrl}/raid-seed?at=${encodeURIComponent(x.at)}`);
-                                if (r.ok) { const sd = (await r.json()).seed; const raid = sd && sd.raids.find(rr => rr.t === 9999 && rr.l === x.lv); bc[x.at] = raid ? ticketRaidBurden(raid) : null; }
+                                { const sd = await raidSeedGet(x.at); const raid = sd && sd.raids.find(rr => rr.t === 9999 && rr.l === x.lv); bc[x.at] = raid ? ticketRaidBurden(raid) : null; }
                             } catch (e) {}
                         }
                         x.burden = bc[x.at];

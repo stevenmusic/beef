@@ -17,7 +17,10 @@
 最佳打法：瘋狂無效、凱旋行軍、帶刺的晨星看時機（合計傷害高才留），這輪會打死王時照比例留幾組打下一隻王=Best: hold Insanity Void, Victory March and Barbed Morningstar for their timing (only if the total is higher); when this round kills the boss, save some sets for the next boss
 梭哈：全部打現在這隻王，傷害高的先｜全公會一起，按一下切換=All-in: everything on the current boss, strongest first | Guild-wide, tap to switch
 梭哈：全部打現在這隻王，傷害高的先=All-in: everything on the current boss, strongest first
-打法：實際 ÷ 他用的牌組應打（打得好不好）；配卡：舊的配卡 ÷ 打法＝他用的牌組應打 ÷ 照推薦打應打（只看牌選得好不好，不含打法）=Play: actual ÷ expected for the deck he used (how well he played); Deck: expected for his deck ÷ expected following the reco (deck choice only, play excluded)
+配卡：他用的牌 ÷ 推薦的牌（都打最好的部位）；部位：他打的部位 ÷ 同一副牌最好的部位；打法：實際傷害 ÷ 應打。灰色「參考」＝只有 1 輪，誤差約 5%=Deck: his deck ÷ recommended decks (both on their best parts); Parts: parts he hit ÷ best parts for the same deck; Play: actual ÷ expected. Grey "(ref)" = only 1 round, about ±5%
+（參考）= (ref)
+舊規則的數字，背景重算好會換掉=From the previous rules; updated once recalculated
+整輪都算好後顯示百分比=Shown once the whole round is calculated
 📱 iOS 上要先把此網頁「加入主畫面」，並從主畫面圖示打開，才能開啟通知（Safari／Chrome／Edge 都適用）=📱 On iOS, add this page to the Home Screen and open it from the icon first, then you can turn on notifications (Safari/Chrome/Edge)
 上要先把此網頁「加入主畫面」，並從主畫面圖示打開，才能開啟通知（Safari／Chrome／Edge 都適用）=, add this page to the Home Screen and open it from the icon first, then you can turn on notifications (Safari/Chrome/Edge)
 突襲期間會即時記錄最近 5 筆事件，畫面卡住時可以截圖或複製這裡的內容回報=During a raid the last 5 events are logged here; if the screen freezes, screenshot or copy this to report
@@ -188,6 +191,33 @@
 等不到 6 肉體（全公會=Won't reach 6 body parts (guild
 （下一場，照 seed）=(next raid, from seed)
 剩血最多（=Most HP left (
+苦痛持續時間=Aff. Duration
+持續時間=Duration
+待算=…
+打掉的血=HP dealt
+玩家卡片等級=Player card levels
+公會總覽=Guild overview
+帳號資料=Account data
+選擇玩家=Choose a player
+或輸入名稱搜尋（打一個字就會列出）=Or type a name to search
+找不到這個名字=No player with this name
+常用牌組的關鍵卡=Key cards in common decks
+公會最常用的 5 組牌，沒有特別低的卡。=No low cards in the guild's 5 most used decks.
+等級成長紀錄=Level history
+紀錄期間內卡片等級沒有變化。=No level changes on record.
+讀不到等級紀錄。=Can't load level history.
+建議先升級=Upgrade first
+搜尋名字=Search name
+放水晶就好，不用升=Put in crystals, no need to upgrade
+計算中…=Calculating…
+讀不到攻擊紀錄，請稍後再試。=Can't load attack records, try again later.
+找不到這位玩家的官方卡片資料。=No official card data for this player.
+% ＝幾成的刀會帶。每類 6 張靠自己升，另外幾張放水晶。=% = share of attacks using it. Level 6 per type yourself; put the rest in crystals.
+卡應該夠了=enough cards
+先別集中打（要比四肢晚破）=: don't focus yet (should break after the limbs)
+每人最多 1 組集中打（要比四肢晚破）=: focus with at most 1 deck each (should break after the limbs)
+先別集中打（留 6 肉體給瘋狂無效）=: don't focus yet (keep 6 body parts for Crushing Void)
+每人最多 1 組集中打（留 6 肉體給瘋狂無效）=: focus with at most 1 deck each (keep 6 body parts for Crushing Void)
 卡片總等級=Total card level
 官方資料，=Official data,
 我換水晶了=I swapped crystals
@@ -285,7 +315,7 @@
 沒有上次的推薦=No previous reco
 的 seed（= seed (
 目前還沒有場次=No raids yet
-總計 / 平均=Total / Average
+總計 / 平均=Total / Avg
 複製這段文字：=Copy this text:
 要用這個檔案的=Use this file's
 請選加成類型。=Choose the buff type.
@@ -318,6 +348,12 @@
 深色模式=Dark mode
 淺色模式=Light mode
 門票試算=Ticket Calculator
+禁打計算失敗=Ban calculation failed
+再試一次=Try again
+改回自動=Back to auto
+刀數／均傷用的是你手動填的數字=Attacks / avg damage use your own numbers
+讀不到最近場次的紀錄，先用預設的出刀能力，門票不準=Could not read recent raids; using default attack power, tickets may be off
+讀不到 seed（可能是網路問題），請關掉視窗再打開。=Could not load the seed (maybe a network problem). Close and reopen this window.
 昨天=Yesterday
 前天=2 days ago
 已複製到剪貼簿=Copied to clipboard
@@ -652,6 +688,9 @@ Socket.IO 函式庫載入失敗=Socket.IO library failed to load
 `;
     const TEMPLATES = [
         [/^第\s*(\d+)\s*組$/, 'Set $1'],
+        [/(\d+)\s*輪打完要\s*([\d,]+)\s*張門票/g, 'Finish in $1 rounds: $2 tickets'],
+        [/（增傷\s*([\d.]+)%）/g, ' (+$1% damage)'],
+        [/(?:預計|預估)\s*第\s*(\d+)\s*輪\s*打完/g, 'Estimated finish: round $1'],
         [/^第\s*(\d+)\s*輪$/, 'Round $1'],
         [/第\s*(\d+)\s*輪/g, 'round $1'],
         [/第\s*(\d+)\s*組/g, 'set $1'],
@@ -663,6 +702,7 @@ Socket.IO 函式庫載入失敗=Socket.IO library failed to load
         [/應打\s*([\d.]+[KMBT])/g, 'Exp. $1'],
         [/打法\s*(\d+)%/g, 'Play $1%'],
         [/配卡\s*(\d+)%/g, 'Deck $1%'],
+        [/部位\s*(\d+)%/g, 'Parts $1%'],
         [/([\d.]+[KMBT]?)\/(\d+)次/g, '$1/$2x'],
         [/(\d+)\s*次・/g, '$1 hits · '],
         [/計算下一場\s*(\d+)%/g, 'Calculating next raid $1%'],
@@ -705,6 +745,7 @@ Socket.IO 函式庫載入失敗=Socket.IO library failed to load
     ];
     const SHORT = [
         [/^甲肉$/, 'Arm+Body'], [/^詛咒甲$/, 'Cursed'], [/^全部位$/, 'All'], [/^肚手肩$/, 'Chest/Arms'], [/^頭肚$/, 'Head+Chest'],
+        [/^(瘋狂無效|防空高砲|帶刺的晨星)\s*[丨｜・]\s*(\d+)\s*肉體（(.+)破甲）$/, (m, c, n, p) => ({ '瘋狂無效': 'Void', '防空高砲': 'Flak', '帶刺的晨星': 'Morningstar' })[c] + ' · ' + n + ' body (' + tr(p) + ' breaks)'],
         [/^瘋狂無效\s*[丨｜・]\s*(\d+)\s*肉體再打$/, 'Void · at $1 body'], [/^凱旋行軍\s*[丨｜・]\s*(\d+)\s*骨架再打$/, 'March · at $1 skel.'],
         [/^防空高砲\s*[丨｜・]\s*(\d+)\s*(個)?肉體再打$/, 'Flak · at $1 body'], [/^帶刺的晨星\s*[丨｜・]\s*(\d+)\s*肉體再打盔甲$/, 'Morningstar · armor at $1 body'],
         // 詛咒那一條（王卡片下方紫色橫條）：跟中文一樣一行
@@ -712,6 +753,14 @@ Socket.IO 函式庫載入失敗=Socket.IO library failed to load
         [/^進行中$/, 'Live'], [/^目前$/, 'Now'], [/^禁打\s*(\d+)$/, 'Ban $1'],
         [/^帶刺的晨星\s*[丨｜・]\s*現在打$/, 'Morningstar · now'], [/^瘋狂無效\s*[丨｜・]\s*現在打$/, 'Void · now'],
         [/^(.+?)剩血最多（([^，]+)，其他部位平均\s*([^）]+)）：集中用單體牌組打(.*)$/, (m, a, b, c) => tr(a) + ' has the most HP (' + b + '; other parts avg ' + c + '): focus it with single-part decks'],
+        [/^顯示全部\s*(\d+)\s*人$/, 'Show all $1'], [/^(\d+)%\s*的刀會帶$/, 'in $1% of attacks'], [/^水晶\s*(\d+)→(\d+)$/, 'Crystal $1→$2'], [/^水晶\s*(\d+)→(\d+)（(\d) 張一起升）$/, 'Crystal $1→$2 ($3 cards together)'], [/^整體\s*(\+[\d.]+%)$/, 'Total $1'], [/^約差\s*([\d,]+)\s*張$/, '~$1 more cards'], [/^(爆裂|苦痛|支援)（6＋(\d)）$/, (m, c, n) => ({ '爆裂': 'Burst', '苦痛': 'Affliction', '支援': 'Support' })[c] + ' (6+' + n + ')'],
+        [/^7天(▼?)$/, '7d$1'], [/^綜合$/, 'Overall'], [/^爆裂場$/, 'Burst'], [/^苦痛場$/, 'Affl.'], [/^支援場$/, 'Support'], [/^時間場$/, 'Time'], [/^最常用的卡$/, 'Most used cards'], [/^收合$/, 'Collapse'], [/^個人$/, 'Player'], [/^靈魂(▼?)$/, 'Souls$1'], [/^死靈熊(▼?)$/, 'Necro$1'],
+        [/^(\d+)\s*點$/, '$1 pts'], [/^(\d+)\s*點沒點$/, '$1 unspent'], [/^（公會 (\d+)）$/, ' (guild $1)'], [/^近 30 天共升了 (\d+) 級$/, '+$1 levels in the last 30 days'],
+        [/^均傷＝近 3 場比最早 3 場｜公會 (\S+)｜綠＝超前　紅＝落後$/, 'Avg = last 3 raids vs first 3 | guild $1 | green = ahead, red = behind'],
+        [/^官方資料，(.*) 更新（每 12 小時）$/, 'Official data, updated $1 (every 12 h)'], [/^用\s*(\d+)\s*核（裝置回報\s*(\S+)\s*核）$/, 'Using $1 cores (device reports $2)'],
+        [/^另外 (\d+) 刀剩下的卡太弱（不到平常每刀 (\S+) 的 (\d+%)），已保留完整推薦，請留意低傷害組$/, '$1 more hits only have weak cards left (under $3 of your usual $2 per hit); watch for the low-damage decks'],
+        [/^攻擊紀錄合計 (\S+)，其中 (\S+) 打超過（破甲那刀打超過盔甲、最後一刀打超過斬殺線），王沒有扣到，不算進進度$/, 'Attack log total $1; $2 was overkill (past armor or the kill line) and is not counted as progress'],
+        [/^下一隻\s*(.+?)丨約\s*(\d+)\s*分後換王(?:・(.+))?$/, (m, n, t, w) => 'Next: ' + n + ' · ~' + t + ' min' + (w ? ' · ' + tr(w) : '')], [/^下一隻\s*(.+?)丨換王再打(?:・(.+))?$/, (m, n, w) => 'Next: ' + n + (w ? ' · ' + tr(w) : '')],
         [/^💧\s*盔甲全破，建議集火：?$/, '💧 Armor all broken, focus on:'],
         [/^帶刺的晨星\s*[丨｜・]\s*(.+)破甲再打$/, (m, p) => 'Morningstar · after ' + tr(p) + ' breaks']
     ];
@@ -787,6 +836,7 @@ Socket.IO 函式庫載入失敗=Socket.IO library failed to load
     const LAYER_FIX = { '盔甲': 'AP', '肉體': 'HP', '甲肉': 'AP+HP', '詛咒甲': 'Curse', '詛咒盔甲': 'Curse', '骨架': 'Skel' };
     function ctxTr(n, o) {
         const el = n.parentElement; if (!el) return null; const x = o.trim(); let m;
+        if (x === '總計 / 平均') return 'Total / Avg';   // 在名字那一欄，但不是玩家
         // 玩家名字的位置一律不翻（排行榜、最近攻擊、表格第一欄的名字）
         if (el.closest('.rl-name, .raid-recent-name, [data-player-name], td[style*="position:sticky"]') || (el.closest('.raid-report-table') && el.closest('td') && !el.closest('td').previousElementSibling)) return o;
         if (playerNames().includes(x) || playerNames().includes(x.replace(/^\d+\.\s*/, ''))) return o;

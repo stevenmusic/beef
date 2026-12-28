@@ -7422,7 +7422,7 @@
         // 攻擊紀錄的畫面狀態（展開的玩家、展開的單刀、打開的推薦）存在手機上：離開再回來、網頁自動更新重新整理後都照原樣還原
         // 推薦計算邏輯的版本：改了推薦的算法就加 1 → 伺服器暫存（reco_vN_）、手機上存的推薦和畫面全部作廢，打開網頁自動重算
         const RAID_RECO_HTML_VER = '157';   // 存在手機的推薦畫面：版面改了就換（推薦內容不用重算）
-        const RAID_RECO_VER = 168;
+        const RAID_RECO_VER = 169;
         const RAID_LOG_UI_KEY = 'tt2_raidlog_ui';
         const raidLogOpenDetails = new Set();   // 展開的單刀（攻擊的 key）
         const raidLogUidKey = new Map();        // 畫面上的 id → 攻擊的 key
@@ -16461,7 +16461,7 @@
             const ptau = {}; { const pr0 = {}; atks.forEach(a => { const eb = ebMap.get(raidSimExpKey(a)); const at = Number(a.tapDamage), who = a.playerCode || a.player; if (!eb || !(eb.t > 0) || !(at > 0) || !who || a.cards.some(c => (c.name || c) === 'TotemFairySkill')) return; (pr0[who] || (pr0[who] = [])).push(Math.log(at / (eb.t * tap))); });
                 Object.entries(pr0).forEach(([who, lg]) => { if (lg.length < 3) return; const ls = lg.slice().sort((x, y) => x - y), md = ls[ls.length >> 1], mu = lg.reduce((t, v) => t + v, 0) / lg.length;
                     const s2 = Math.max(0.02 * 0.02, lg.reduce((t, v) => t + (v - mu) * (v - mu), 0) / Math.max(1, lg.length - 1)), k = lg.length * 0.0036 / (lg.length * 0.0036 + s2), f = Math.exp(k * md);
-                    if (Math.abs(f - 1) >= 0.01) ptau[who] = Math.round(Math.max(0.75, Math.min(1.25, f)) * 1000) / 1000; }); }
+                    if (f <= 0.99) ptau[who] = Math.round(Math.max(0.75, f) * 1000) / 1000; }); }   /* 使用者 2026-12-28：個人修正不增加傷害，只往下修（點擊比模擬低的人才修） */
             atks.forEach(a => { if (a.playerCode && a.player && ptau[a.playerCode] && !ptau[a.player]) ptau[a.player] = ptau[a.playerCode]; });
             const pf = (a) => (RAID_PLAYER_TAU_ON && ptau[a.playerCode || a.player]) || 1;
             // 第 2 層：每張卡（自己打出的傷害 ÷ 模擬的這張卡傷害）
@@ -16536,7 +16536,7 @@
            這個公會不能用伺服器暫存（/kv 回 403），每個人的紀錄存在這台瀏覽器，打開網頁時把新的刀補進去 */
         const RAID_COMBO_DECK = 'AstralEcho+Haymaker+TotemFairySkill', RAID_COMBO_KV = 'tt2_combo_aht_v1', RAID_COMBO_MID = 0.059, RAID_COMBO_MIN = 3, RAID_COMBO_LAST = 20;
         let raidComboTab = null, raidComboF = {};   // raidComboTab：{ 玩家代碼: [[時間, 手感], …] }
-        function raidComboOf(who, cards) { return (who && raidComboF[who] && raidDeckKeyOf(cards) === RAID_COMBO_DECK && raidComboF[who]) || 1; }
+        function raidComboOf(who, cards) { return Math.min(1, (who && raidComboF[who] && raidDeckKeyOf(cards) === RAID_COMBO_DECK && raidComboF[who]) || 1); }   // 個人手感只往下修（使用者 2026-12-28：個人修正不增加傷害）
         function raidComboMerge(tab, add) {   // 補進新的刀（同一時間只算一次），回傳補了幾刀
             let n = 0; Object.entries(add || {}).forEach(([who, L]) => { const cur = tab[who] || (tab[who] = []), have = new Set(cur.map(x => x[0]));
                 L.forEach(x => { if (have.has(x[0]) || (cur.length >= RAID_COMBO_LAST && x[0] < cur[0][0])) return; have.add(x[0]); cur.push(x); n++; });
